@@ -1,0 +1,17 @@
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\bin\Release\ServicesTray.exe.config
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\bin\Release\ServicesTray.exe
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\bin\Release\ServicesTray.pdb
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\bin\Release\System.Diagnostics.EventLog.dll
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\bin\Release\System.Security.Principal.Windows.dll
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\bin\Release\System.ServiceProcess.ServiceController.dll
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\bin\Release\System.Diagnostics.EventLog.xml
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\bin\Release\System.Security.Principal.Windows.xml
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\bin\Release\System.ServiceProcess.ServiceController.xml
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\ServicesTray.csproj.AssemblyReference.cache
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\ServicesTray.Form1.resources
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\ServicesTray.Properties.Resources.resources
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\ServicesTray.csproj.GenerateResource.cache
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\ServicesTray.csproj.CoreCompileInputs.cache
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\Services.53D57FF4.Up2Date
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\ServicesTray.exe
+C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\ServicesTray.pdb
