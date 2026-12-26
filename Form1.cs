@@ -428,6 +428,7 @@ namespace ServicesTray
             Services.Clear();
             foreach (var item in servicesListbox.Items)
             {
+                AddToLog(": " + item);
                 Services.Add(item.ToString());
             }
 

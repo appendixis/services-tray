@@ -15,3 +15,20 @@ C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray
 C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\Services.53D57FF4.Up2Date
 C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\ServicesTray.exe
 C:\Users\m9213\OneDrive\Рабочий стол\servicesTray\csharp\ServicesTray\obj\Release\ServicesTray.pdb
+C:\Projects\ServicesTray\bin\Release\ServicesTray.exe.config
+C:\Projects\ServicesTray\bin\Release\ServicesTray.exe
+C:\Projects\ServicesTray\bin\Release\ServicesTray.pdb
+C:\Projects\ServicesTray\bin\Release\System.Diagnostics.EventLog.dll
+C:\Projects\ServicesTray\bin\Release\System.Security.Principal.Windows.dll
+C:\Projects\ServicesTray\bin\Release\System.ServiceProcess.ServiceController.dll
+C:\Projects\ServicesTray\bin\Release\System.Diagnostics.EventLog.xml
+C:\Projects\ServicesTray\bin\Release\System.Security.Principal.Windows.xml
+C:\Projects\ServicesTray\bin\Release\System.ServiceProcess.ServiceController.xml
+C:\Projects\ServicesTray\obj\Release\ServicesTray.csproj.AssemblyReference.cache
+C:\Projects\ServicesTray\obj\Release\ServicesTray.Form1.resources
+C:\Projects\ServicesTray\obj\Release\ServicesTray.Properties.Resources.resources
+C:\Projects\ServicesTray\obj\Release\ServicesTray.csproj.GenerateResource.cache
+C:\Projects\ServicesTray\obj\Release\ServicesTray.csproj.CoreCompileInputs.cache
+C:\Projects\ServicesTray\obj\Release\Services.53D57FF4.Up2Date
+C:\Projects\ServicesTray\obj\Release\ServicesTray.exe
+C:\Projects\ServicesTray\obj\Release\ServicesTray.pdb
