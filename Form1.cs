@@ -20,17 +20,22 @@ namespace ServicesTray
     public partial class Form1 : Form
     {
         private List<string> Services = new List<string>();
+        private readonly List<string> availableServiceNames = new List<string>();
 
         public NotifyIcon notifyIcon;
         private ContextMenuStrip contextMenuStrip;
         private System.Windows.Forms.Timer updateTimer;
-        private ServiceControllerStatus[] lastStatuses;
+        private ServiceControllerStatus?[] lastStatuses = new ServiceControllerStatus?[0];
+        private string[] lastErrors = new string[0];
         private bool actionInProcess = false;
-        private RegistryKey programDataKey;
+        private bool windowVisible;
+        private const string SettingsKeyPath = "SOFTWARE\\ServicesTray";
+        private const string AutoStartKeyPath = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run";
+        private const string AutoStartValueName = "ServicesTray";
 
         private int updateSeconds = 5;
 
-        private static readonly string Version = "1.0";
+        private static readonly string Version = "1.1";
 
         private bool toBeClosed = false;
 
@@ -38,22 +43,29 @@ namespace ServicesTray
         {
             InitializeComponent();
 
-            programDataKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("SOFTWARE\\ServicesTray", true);
-
-            if (programDataKey != null) {
-                var servicesString = programDataKey.GetValue("services");
-                if (servicesString != null)
+            try
+            {
+                using (var programDataKey = Registry.CurrentUser.OpenSubKey(SettingsKeyPath, false))
                 {
-                    AddToLog("Загрузили из реестра список служб: " + servicesString.ToString());
-                    Services.Clear();
-                    foreach (var serviceName in servicesString.ToString().Split(';')) {
-                        if (serviceName != "" && !Services.Contains(serviceName))
+                    if (programDataKey != null)
+                    {
+                        var servicesString = programDataKey.GetValue("services") as string;
+                        if (servicesString != null)
                         {
-                            Services.Add(serviceName);
+                            AddToLog("Загрузили из реестра список служб: " + servicesString);
+                            foreach (var serviceName in servicesString.Split(';'))
+                            {
+                                if (serviceName != "" && !Services.Contains(serviceName))
+                                    Services.Add(serviceName);
+                            }
                         }
                     }
                 }
-            }            
+            }
+            catch (Exception ex)
+            {
+                ReportError("Не удалось загрузить список служб", ex);
+            }
 
             Icon = Properties.Resources.icon1;
             WindowState = FormWindowState.Minimized;
@@ -107,7 +119,11 @@ namespace ServicesTray
             notifyIcon.Text = "Service Monitor";
             notifyIcon.Icon = Properties.Resources.icon1;
             notifyIcon.Visible = true;
-            notifyIcon.DoubleClick += (s, e) => Debug_Open();
+            notifyIcon.MouseClick += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Left)
+                    contextMenuStrip.Show(Cursor.Position);
+            };
             contextMenuStrip = new ContextMenuStrip();
             notifyIcon.ContextMenuStrip = contextMenuStrip;
         }
@@ -117,6 +133,8 @@ namespace ServicesTray
             if (updateTimer != null)
             {
                 updateTimer.Stop();
+                updateTimer.Dispose();
+                updateTimer = null;
             }
             if (period < 0) {
                 return;
@@ -146,29 +164,40 @@ namespace ServicesTray
 
         private void CheckServices()
         {
-            //AddToLog("check");
-
-            var statuses = new ServiceControllerStatus[Services.Count];
-
-            if (Services.Count > 0)
+            var statuses = new ServiceControllerStatus?[Services.Count];
+            var errors = new string[Services.Count];
+            for (int i = 0; i < Services.Count; i++)
             {
-                for (int i = 0; i < Services.Count; i++)
+                try
                 {
-                    var service = new ServiceController(Services[i]);
-                    try
+                    using (var service = new ServiceController(Services[i]))
                     {
                         statuses[i] = service.Status;
                     }
-                    catch { }
+                }
+                catch (Exception ex)
+                {
+                    errors[i] = ex.Message;
+                    if (i >= lastErrors.Length || lastErrors[i] != errors[i])
+                        AddToLog("Не удалось проверить службу " + Services[i] + ": " + ex.Message);
                 }
             }
 
-            if (lastStatuses != null && string.Join(",", statuses) == string.Join(",", lastStatuses))
+            bool actionCompleted = actionInProcess && statuses.All(status => !status.HasValue ||
+                status == ServiceControllerStatus.Stopped || status == ServiceControllerStatus.Running);
+            if (actionCompleted)
+            {
+                actionInProcess = false;
+                updateTimer.Interval = updateSeconds * 1000;
+            }
+
+            if (!actionCompleted && contextMenuStrip.Items.Count > 0 && lastStatuses.SequenceEqual(statuses) && lastErrors.SequenceEqual(errors))
             {
                 return;
             }
 
             lastStatuses = statuses;
+            lastErrors = errors;
             UpdateState();
         }
 
@@ -180,11 +209,15 @@ namespace ServicesTray
             if (Services.Count == 0) {
                 notifyIcon.Icon = Properties.Resources.icon1;
             }
-            else if (lastStatuses.All(status => status == 0 || status == ServiceControllerStatus.Stopped))
+            else if (lastStatuses.Any(status => !status.HasValue))
+            {
+                notifyIcon.Icon = Properties.Resources.iconred;
+            }
+            else if (lastStatuses.All(status => status == ServiceControllerStatus.Stopped))
             {
                 notifyIcon.Icon = Properties.Resources.icongray;
             }
-            else if (lastStatuses.All(status => status == 0 || status == ServiceControllerStatus.Running))
+            else if (lastStatuses.All(status => status == ServiceControllerStatus.Running))
             {
                 notifyIcon.Icon = Properties.Resources.icongreen;
             }
@@ -201,15 +234,10 @@ namespace ServicesTray
                 notifyIcon.Icon = Properties.Resources.icon1;
             }
 
-            if (actionInProcess && lastStatuses.All(status => status == 0 || status == ServiceControllerStatus.Stopped || status == ServiceControllerStatus.Running))
-            {
-                actionInProcess = false;
-                InitializeUpdateTimer();
-            }
-
             string info = "";
 
-            contextMenuStrip.Items.Clear();
+            while (contextMenuStrip.Items.Count > 0)
+                contextMenuStrip.Items[0].Dispose();
 
             var menuItemAutoStart = new ToolStripMenuItem { Text = "Автозагрузка" };
             contextMenuStrip.Items.Add(menuItemAutoStart);
@@ -228,27 +256,24 @@ namespace ServicesTray
 
             contextMenuStrip.Items.Add(new ToolStripSeparator());
 
-            foreach (var serviceName in Services)
+            for (int i = 0; i < Services.Count; i++)
             {
-                var service = new ServiceController(serviceName);
+                    var serviceName = Services[i];
+                    var status = lastStatuses[i];
+                    bool active = status == ServiceControllerStatus.Running || status == ServiceControllerStatus.Stopped;
+                    string action = status == ServiceControllerStatus.Running ? "stop" : "start";
+                    string actionText = active ? (status == ServiceControllerStatus.Running ? "Остановить " : "Запустить ") : "";
+                    string statusText = status.HasValue ? GetServiceStatusString(status.Value) : "Недоступна";
 
-                try
-                {
-                    bool active = service.Status == ServiceControllerStatus.Running || service.Status == ServiceControllerStatus.Stopped;
-                    string action = service.Status == ServiceControllerStatus.Running ? "stop" : "start";
-                    string actionText = active ? (service.Status == ServiceControllerStatus.Running ? "Остановить " : "Запустить ") : "";
-                    string statusText = GetServiceStatusString(service.Status);
-
-                    var menuItem = new ToolStripMenuItem { Text = $"{actionText}{service.ServiceName}{(active ? "" : statusText)}", Enabled = active };
+                    var menuItem = new ToolStripMenuItem { Text = $"{actionText}{serviceName}{(active ? "" : ": " + statusText)}", Enabled = active };
+                    if (!status.HasValue) menuItem.ToolTipText = lastErrors[i];
                     if (active)
                     {
                         menuItem.Click += (s, e) => ManageService(serviceName, action);
                     }
                     contextMenuStrip.Items.Add(menuItem);
 
-                    info += (info != "" ? "\n" : "") + service.ServiceName + ": " + service.Status.ToString();
-                }
-                catch { }
+                    info += (info != "" ? "\n" : "") + serviceName + ": " + statusText;
             }
 
             contextMenuStrip.Items.Add(new ToolStripSeparator());
@@ -258,11 +283,14 @@ namespace ServicesTray
             contextMenuStrip.Items.Add(menuItemSettings);
 
             var menuItemExit = new ToolStripMenuItem { Text = "Выход" };
+            var menuItemLog = new ToolStripMenuItem { Text = "Открыть лог" };
+            menuItemLog.Click += (s, e) => Debug_Open();
+            contextMenuStrip.Items.Add(menuItemLog);
             menuItemExit.Click += (s, e) => OnStopped();
             contextMenuStrip.Items.Add(menuItemExit);
 
             notifyIcon.ContextMenuStrip = contextMenuStrip;
-            notifyIcon.Text = info.Length > 63 ? info.Substring(0, 63) : info;
+            notifyIcon.Text = info.Length > 63 ? info.Substring(0, 63) : (info.Length == 0 ? "Service Monitor" : info);
         }
         private void ManageAllService(string action)
         {
@@ -270,6 +298,7 @@ namespace ServicesTray
             foreach (var serviceName in Services)
             {
                 ManageService(serviceName, action, true);
+                if (toBeClosed) return;
             }
 
             SetActionDoProcess();
@@ -278,24 +307,27 @@ namespace ServicesTray
         private void ManageService(string serviceName, string action, bool all = false)
         {
             AddToLog("ManageService action: " + action + " " + serviceName);
-            var service = new ServiceController(serviceName);
             try
             {
-                if (action == "start" && service.Status == ServiceControllerStatus.Stopped)
+                using (var service = new ServiceController(serviceName))
                 {
-                    service.Start();
-                }
-                else if (action == "stop" && service.Status == ServiceControllerStatus.Running)
-                {
-                    service.Stop();
+                    if (action == "start" && service.Status == ServiceControllerStatus.Stopped)
+                    {
+                        service.Start();
+                    }
+                    else if (action == "stop" && service.Status == ServiceControllerStatus.Running)
+                    {
+                        service.Stop();
+                    }
                 }
 
                 if (!all)
                 {
                     SetActionDoProcess();
                 }
-            } catch {
-                if (!IsRunAsAdmin())
+            } catch (Exception ex) {
+                var nativeError = ex as Win32Exception ?? ex.InnerException as Win32Exception;
+                if (nativeError != null && nativeError.NativeErrorCode == 5 && !IsRunAsAdmin())
                 {
                     AddToLog("нет прав админа, ндо перезапуститься с правами");
 
@@ -303,8 +335,8 @@ namespace ServicesTray
                     proc.UseShellExecute = true;
                     proc.WorkingDirectory = Environment.CurrentDirectory;
                     proc.FileName = Application.ExecutablePath;
-                    proc.Arguments = $"{action}:{(all ? "all" : serviceName)}";
-                    if (WindowState == FormWindowState.Normal)
+                    proc.Arguments = $"\"{action}:{(all ? "all" : serviceName)}\"";
+                    if (windowVisible && debugTextBox.Visible)
                     {
                         proc.Arguments += " showlog";
                     }
@@ -314,8 +346,12 @@ namespace ServicesTray
                         Process.Start(proc);
                         OnStopped();
                     }
-                    catch { }
+                    catch (Exception startError)
+                    {
+                        ReportError("Не удалось запустить приложение с правами администратора", startError);
+                    }
                 }
+                else ReportError("Не удалось выполнить действие для службы " + serviceName, ex);
             }
         }
 
@@ -328,31 +364,39 @@ namespace ServicesTray
 
         private bool CheckAutoStartStatus()
         {
-            var autoStartKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", false);
-            if (autoStartKey != null)
+            try
             {
-                ICollection<string> names = autoStartKey.GetValueNames();
-                return names.Contains(Application.ExecutablePath);
+                using (var key = Registry.CurrentUser.OpenSubKey(AutoStartKeyPath, false))
+                {
+                    return key != null && (IsOurAutoStartCommand(key.GetValue(AutoStartValueName)) ||
+                        IsOurAutoStartCommand(key.GetValue(Application.ExecutablePath)));
+                }
             }
-
+            catch (Exception ex) { AddToLog("Не удалось проверить автозагрузку: " + ex.Message); }
             return false;
+        }
+
+        private bool IsOurAutoStartCommand(object value)
+        {
+            return string.Equals((value as string ?? "").Trim().Trim('"'),
+                Application.ExecutablePath, StringComparison.OrdinalIgnoreCase);
         }
 
         private void CheckBoxAutoStart_CheckedChanged(object sender, EventArgs e)
         {
-            var autoStartKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
-            if (autoStartKey != null)
+            try
             {
-                if (!CheckAutoStartStatus())
+                bool enabled = CheckAutoStartStatus();
+                using (var key = Registry.CurrentUser.CreateSubKey(AutoStartKeyPath))
                 {
-                    autoStartKey.SetValue(Application.ExecutablePath, Application.ExecutablePath);
-                }
-                else
-                {
-                    autoStartKey.DeleteValue(Application.ExecutablePath);
+                    if (key == null) throw new InvalidOperationException("Не удалось открыть раздел автозагрузки.");
+                    if (enabled) key.DeleteValue(AutoStartValueName, false);
+                    else key.SetValue(AutoStartValueName, "\"" + Application.ExecutablePath + "\"");
+                    key.DeleteValue(Application.ExecutablePath, false);
                 }
                 UpdateState();
             }
+            catch (Exception ex) { ReportError("Не удалось изменить автозагрузку", ex); }
         }
 
         static internal bool IsRunAsAdmin()
@@ -371,29 +415,60 @@ namespace ServicesTray
 
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (!toBeClosed)
+            if (!toBeClosed && e.CloseReason == CloseReason.UserClosing)
             {
                 e.Cancel = true;
+                HideToTray();
+                return;
             }
-            WindowState = FormWindowState.Minimized;
+            toBeClosed = true;
+            if (updateTimer != null) updateTimer.Stop();
+            notifyIcon.Visible = false;
+        }
+
+        protected override void SetVisibleCore(bool value)
+        {
+            base.SetVisibleCore(value && windowVisible);
+        }
+
+        private void HideToTray()
+        {
+            windowVisible = false;
+            Hide();
             ShowInTaskbar = false;
+        }
+
+        private void ShowWindow()
+        {
+            windowVisible = true;
+            WindowState = FormWindowState.Normal;
+            ShowInTaskbar = true;
+            Show();
+            Activate();
         }
 
         private void Debug_Open()
         {
-            WindowState = FormWindowState.Normal;
-            ShowInTaskbar = true;
             debugTextBox.Visible = true;
             debugTextBox.BringToFront();
+            ShowWindow();
         }
 
         private void Settings_Open()
         {
-            WindowState = FormWindowState.Normal;
-            ShowInTaskbar = true;
             debugTextBox.Visible = false;
 
+            serviceFilterTextBox.Clear();
             refreshServicesList_Click(null, null);
+            ShowWindow();
+            serviceFilterTextBox.Focus();
+        }
+
+        private void ReportError(string message, Exception ex)
+        {
+            AddToLog(message + ": " + ex.Message);
+            MessageBox.Show(message + ".\r\n" + ex.Message, "ServicesTray",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         private void AddToLog(string message)
@@ -422,54 +497,76 @@ namespace ServicesTray
 
         private void saveServicesBtn_Click(object sender, EventArgs e)
         {
-            WindowState = FormWindowState.Minimized;
-            ShowInTaskbar = false;
-
-            Services.Clear();
-            foreach (var item in servicesListbox.Items)
+            var selectedServices = servicesListbox.Items.Cast<string>().ToList();
+            try
             {
-                AddToLog(": " + item);
-                Services.Add(item.ToString());
+                using (var key = Registry.CurrentUser.CreateSubKey(SettingsKeyPath))
+                {
+                    if (key == null) throw new InvalidOperationException("Не удалось создать раздел настроек.");
+                    key.SetValue("services", string.Join(";", selectedServices));
+                }
             }
-
-            if (programDataKey == null)
+            catch (Exception ex)
             {
-                AddToLog("Создаем запись в реестре");
-                programDataKey = Registry.CurrentUser.CreateSubKey("SOFTWARE\\ServicesTray");
-            }
-
-            if(programDataKey == null)
-            {
-                AddToLog("Ошибка создания запись в реестре");
+                ReportError("Не удалось сохранить список служб", ex);
                 return;
             }
-
-            programDataKey.SetValue("services", string.Join(";", Services));
-
-            if (servicesListbox.Items.Count > 0)
-            {
-                InitializeUpdateTimer();
-            } else
-            {
-                InitializeUpdateTimer(-1);
-            }
+            Services = selectedServices;
+            foreach (var serviceName in Services) AddToLog(": " + serviceName);
+            lastStatuses = new ServiceControllerStatus?[0];
+            lastErrors = new string[0];
+            actionInProcess = false;
+            InitializeUpdateTimer(Services.Count > 0 ? 0 : -1);
+            CheckServices();
             UpdateState();
+            HideToTray();
         }
 
         private void refreshServicesList_Click(object sender, EventArgs e)
         {
-            allServicesListbox.Items.Clear();
-            servicesListbox.Items.Clear();
-
-            foreach (var service in ServiceController.GetServices().ToArray())
+            ServiceController[] availableServices;
+            try { availableServices = ServiceController.GetServices(); }
+            catch (Exception ex)
             {
-                allServicesListbox.Items.Add(service.ServiceName);
-
-                if (Services.Contains(service.ServiceName))
+                ReportError("Не удалось получить список служб", ex);
+                return;
+            }
+            availableServiceNames.Clear();
+            servicesListbox.Items.Clear();
+            foreach (var serviceName in Services) servicesListbox.Items.Add(serviceName);
+            try
+            {
+                foreach (var service in availableServices)
                 {
-                    servicesListbox.Items.Add(service.ServiceName);
+                    availableServiceNames.Add(service.ServiceName);
                 }
             }
+            finally { foreach (var service in availableServices) service.Dispose(); }
+            ApplyServiceFilter();
+        }
+
+        private void serviceFilterTextBox_TextChanged(object sender, EventArgs e)
+        {
+            ApplyServiceFilter();
+        }
+
+        private void ApplyServiceFilter()
+        {
+            var selectedService = allServicesListbox.SelectedItem as string;
+            var filter = serviceFilterTextBox.Text.Trim();
+            allServicesListbox.BeginUpdate();
+            try
+            {
+                allServicesListbox.Items.Clear();
+                foreach (var name in availableServiceNames)
+                {
+                    if (name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
+                        allServicesListbox.Items.Add(name);
+                }
+                if (selectedService != null && allServicesListbox.Items.Contains(selectedService))
+                    allServicesListbox.SelectedItem = selectedService;
+            }
+            finally { allServicesListbox.EndUpdate(); }
         }
     }
 }

@@ -13,6 +13,12 @@
         /// <param name="disposing">истинно, если управляемый ресурс должен быть удален; иначе ложно.</param>
         protected override void Dispose(bool disposing)
         {
+            if (disposing)
+            {
+                if (updateTimer != null) updateTimer.Dispose();
+                if (notifyIcon != null) notifyIcon.Dispose();
+                if (contextMenuStrip != null) contextMenuStrip.Dispose();
+            }
             if (disposing && (components != null))
             {
                 components.Dispose();
@@ -35,6 +41,8 @@
             this.debugTextBox = new System.Windows.Forms.TextBox();
             this.saveServicesBtn = new System.Windows.Forms.Button();
             this.refreshServicesList = new System.Windows.Forms.Button();
+            this.serviceFilterLabel = new System.Windows.Forms.Label();
+            this.serviceFilterTextBox = new System.Windows.Forms.TextBox();
             this.SuspendLayout();
             // 
             // allServicesListbox
@@ -42,10 +50,10 @@
             this.allServicesListbox.Font = new System.Drawing.Font("Microsoft Sans Serif", 10.125F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.allServicesListbox.FormattingEnabled = true;
             this.allServicesListbox.ItemHeight = 31;
-            this.allServicesListbox.Location = new System.Drawing.Point(12, 12);
+            this.allServicesListbox.Location = new System.Drawing.Point(12, 81);
             this.allServicesListbox.Name = "allServicesListbox";
             this.allServicesListbox.ScrollAlwaysVisible = true;
-            this.allServicesListbox.Size = new System.Drawing.Size(368, 376);
+            this.allServicesListbox.Size = new System.Drawing.Size(368, 314);
             this.allServicesListbox.Sorted = true;
             this.allServicesListbox.TabIndex = 1;
             // 
@@ -115,10 +123,21 @@
             // 
             // Form1
             // 
+            this.serviceFilterLabel.AutoSize = true;
+            this.serviceFilterLabel.Location = new System.Drawing.Point(12, 12);
+            this.serviceFilterLabel.Name = "serviceFilterLabel";
+            this.serviceFilterLabel.Text = "Фильтр по имени службы:";
+            this.serviceFilterTextBox.Location = new System.Drawing.Point(12, 42);
+            this.serviceFilterTextBox.Name = "serviceFilterTextBox";
+            this.serviceFilterTextBox.Size = new System.Drawing.Size(368, 31);
+            this.serviceFilterTextBox.TabIndex = 0;
+            this.serviceFilterTextBox.TextChanged += new System.EventHandler(this.serviceFilterTextBox_TextChanged);
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1180, 490);
             this.Controls.Add(this.refreshServicesList);
+            this.Controls.Add(this.serviceFilterLabel);
+            this.Controls.Add(this.serviceFilterTextBox);
             this.Controls.Add(this.saveServicesBtn);
             this.Controls.Add(this.deleteServiceBtn);
             this.Controls.Add(this.addServiceBtn);
@@ -146,6 +165,8 @@
         private System.Windows.Forms.TextBox debugTextBox;
         private System.Windows.Forms.Button saveServicesBtn;
         private System.Windows.Forms.Button refreshServicesList;
+        private System.Windows.Forms.Label serviceFilterLabel;
+        private System.Windows.Forms.TextBox serviceFilterTextBox;
     }
 }
 
