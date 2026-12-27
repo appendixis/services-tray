@@ -43,6 +43,9 @@
             this.refreshServicesList = new System.Windows.Forms.Button();
             this.serviceFilterLabel = new System.Windows.Forms.Label();
             this.serviceFilterTextBox = new System.Windows.Forms.TextBox();
+            this.selectedServicesLabel = new System.Windows.Forms.Label();
+            this.appInfoLabel = new System.Windows.Forms.Label();
+            this.githubLinkLabel = new System.Windows.Forms.LinkLabel();
             this.SuspendLayout();
             // 
             // allServicesListbox
@@ -62,10 +65,10 @@
             this.servicesListbox.Font = new System.Drawing.Font("Microsoft Sans Serif", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(204)));
             this.servicesListbox.FormattingEnabled = true;
             this.servicesListbox.ItemHeight = 31;
-            this.servicesListbox.Location = new System.Drawing.Point(525, 12);
+            this.servicesListbox.Location = new System.Drawing.Point(525, 42);
             this.servicesListbox.Name = "servicesListbox";
             this.servicesListbox.ScrollAlwaysVisible = true;
-            this.servicesListbox.Size = new System.Drawing.Size(330, 376);
+            this.servicesListbox.Size = new System.Drawing.Size(330, 353);
             this.servicesListbox.TabIndex = 2;
             // 
             // addServiceBtn
@@ -132,12 +135,37 @@
             this.serviceFilterTextBox.Size = new System.Drawing.Size(368, 31);
             this.serviceFilterTextBox.TabIndex = 0;
             this.serviceFilterTextBox.TextChanged += new System.EventHandler(this.serviceFilterTextBox_TextChanged);
+            // 
+            // selectedServicesLabel
+            // 
+            this.selectedServicesLabel.AutoSize = true;
+            this.selectedServicesLabel.Location = new System.Drawing.Point(525, 12);
+            this.selectedServicesLabel.Name = "selectedServicesLabel";
+            this.selectedServicesLabel.Text = "Выбранные службы";
+            // 
+            // appInfoLabel
+            // 
+            this.appInfoLabel.AutoSize = true;
+            this.appInfoLabel.Location = new System.Drawing.Point(885, 12);
+            this.appInfoLabel.Name = "appInfoLabel";
+            this.appInfoLabel.Text = "ServicesTray 1.1.2";
+            // 
+            // githubLinkLabel
+            // 
+            this.githubLinkLabel.AutoSize = true;
+            this.githubLinkLabel.Location = new System.Drawing.Point(885, 42);
+            this.githubLinkLabel.Name = "githubLinkLabel";
+            this.githubLinkLabel.Text = "GitHub";
+            this.githubLinkLabel.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.githubLinkLabel_LinkClicked);
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1180, 490);
             this.Controls.Add(this.refreshServicesList);
             this.Controls.Add(this.serviceFilterLabel);
             this.Controls.Add(this.serviceFilterTextBox);
+            this.Controls.Add(this.selectedServicesLabel);
+            this.Controls.Add(this.appInfoLabel);
+            this.Controls.Add(this.githubLinkLabel);
             this.Controls.Add(this.saveServicesBtn);
             this.Controls.Add(this.deleteServiceBtn);
             this.Controls.Add(this.addServiceBtn);
@@ -167,6 +195,9 @@
         private System.Windows.Forms.Button refreshServicesList;
         private System.Windows.Forms.Label serviceFilterLabel;
         private System.Windows.Forms.TextBox serviceFilterTextBox;
+        private System.Windows.Forms.Label selectedServicesLabel;
+        private System.Windows.Forms.Label appInfoLabel;
+        private System.Windows.Forms.LinkLabel githubLinkLabel;
     }
 }
 

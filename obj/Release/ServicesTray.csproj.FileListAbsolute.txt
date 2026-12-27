@@ -32,3 +32,4 @@ C:\Projects\ServicesTray\obj\Release\ServicesTray.csproj.CoreCompileInputs.cache
 C:\Projects\ServicesTray\obj\Release\Services.53D57FF4.Up2Date
 C:\Projects\ServicesTray\obj\Release\ServicesTray.exe
 C:\Projects\ServicesTray\obj\Release\ServicesTray.pdb
+C:\Projects\ServicesTray\obj\Release\ServicesTray.exe.config

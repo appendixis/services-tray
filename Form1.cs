@@ -32,10 +32,11 @@ namespace ServicesTray
         private const string SettingsKeyPath = "SOFTWARE\\ServicesTray";
         private const string AutoStartKeyPath = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run";
         private const string AutoStartValueName = "ServicesTray";
+        private const string GithubUrl = "https://github.com/appendixis/services-tray";
 
         private int updateSeconds = 5;
 
-        private static readonly string Version = "1.1";
+        private static readonly string Version = "1.1.2";
 
         private bool toBeClosed = false;
 
@@ -115,16 +116,21 @@ namespace ServicesTray
 
         private void InitializeNotifyIcon()
         {
+            contextMenuStrip = new ContextMenuStrip();
             notifyIcon = new NotifyIcon();
             notifyIcon.Text = "Service Monitor";
             notifyIcon.Icon = Properties.Resources.icon1;
             notifyIcon.Visible = true;
-            notifyIcon.MouseClick += (s, e) =>
+            notifyIcon.MouseDoubleClick += (s, e) =>
             {
                 if (e.Button == MouseButtons.Left)
-                    contextMenuStrip.Show(Cursor.Position);
+                {
+                    MethodInfo mi = typeof(NotifyIcon).GetMethod(
+                        "ShowContextMenu",
+                        BindingFlags.Instance | BindingFlags.NonPublic);
+                    mi.Invoke(notifyIcon, null);
+                }
             };
-            contextMenuStrip = new ContextMenuStrip();
             notifyIcon.ContextMenuStrip = contextMenuStrip;
         }
 
@@ -548,6 +554,16 @@ namespace ServicesTray
         private void serviceFilterTextBox_TextChanged(object sender, EventArgs e)
         {
             ApplyServiceFilter();
+        }
+
+        private void githubLinkLabel_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            githubLinkLabel.LinkVisited = true;
+            try
+            {
+                Process.Start(new ProcessStartInfo(GithubUrl) { UseShellExecute = true });
+            }
+            catch (Exception ex) { ReportError("Не удалось открыть ссылку", ex); }
         }
 
         private void ApplyServiceFilter()
